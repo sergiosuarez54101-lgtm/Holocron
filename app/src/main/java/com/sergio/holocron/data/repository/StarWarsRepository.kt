@@ -1,6 +1,5 @@
 package com.sergio.holocron.data.repository
 
-
 import android.util.Log
 import com.sergio.holocron.data.mapper.idDesdeUrl
 import com.sergio.holocron.data.mapper.toDetalle
@@ -52,6 +51,22 @@ class StarWarsRepository(private val api: StarWarsApiService) {
             Log.d("Holocron", "Detalle $id en ${System.currentTimeMillis() - inicio} ms")
             detalle
         }
+    }
+
+    suspend fun obtenerDetalleSecuencial(id: Int): Result<DetallePersonaje> = safeCall {
+        val inicio = System.currentTimeMillis()
+        val dto = api.getPersonaje(id)
+        val planeta = api.getPlaneta(dto.homeworld.idDesdeUrl())
+        val titulosPeliculas = mutableListOf<String>()
+        for (url in dto.films) {
+            titulosPeliculas.add(api.getPelicula(url.idDesdeUrl()).title)
+        }
+        val detalle = dto.toDetalle(
+            planeta = planeta.name,
+            peliculas = titulosPeliculas
+        )
+        Log.d("Holocron", "Detalle secuencial $id en ${System.currentTimeMillis() - inicio} ms")
+        detalle
     }
 
     suspend fun obtenerPeliculas(): Result<List<Pelicula>> = safeCall {
